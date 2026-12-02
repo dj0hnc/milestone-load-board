@@ -215,6 +215,54 @@ function ensureBoardDeployKey(log) {
   } catch (e) { /* reintenta el próximo tick */ }
 }
 
+// ---------- OLD NIGHT WATCHMAN: DISARMED (2026-12-02) ----------
+// mab-monitor.ps1 (v2, July) lives in the board bundle and starts on every reboot. It killed
+// ngrok whenever the PUBLIC url failed twice from this PC. But the office network blocks this
+// PC from reaching its own public url, so v2 saw a dead tunnel that was alive and killed it
+// every 10 minutes for days after each reboot (2,437 kills Sep-Nov 2026 in mab-monitor.log:
+// a ~20 s outage for everybody each time). Same pattern as the Startup file above: a plain
+// file write, zero processes. v3 only LOGS (local checks) and never kills anything. A copy
+// already running keeps its old code until the next reboot; from then on it is harmless.
+let monDone = false;
+function disarmOldMonitor(log) {
+  if (monDone) return;
+  try {
+    const appDir = boardAppDir(); if (!appDir) { monDone = true; return; } // no bundle on this machine
+    const root = path.join(appDir, '..');
+    const ps1 = path.join(root, 'mab-monitor.ps1');
+    if (!fs.existsSync(ps1)) { monDone = true; return; }
+    const cur = fs.readFileSync(ps1, 'utf8');
+    if (!/Stop-Process/i.test(cur)) { monDone = true; return; }           // already log-only
+    const logPath = path.join(root, 'mab-monitor.log');
+    const v3 = [
+      '# MAB night watchman v3 - LOG ONLY (2026-12-02). It never kills anything.',
+      '# v2 killed ngrok when the public URL failed from this PC, but the office network',
+      '# blocks this PC from its own public URL, so it killed a healthy tunnel every 10 minutes.',
+      '# v3 writes the health of each local layer every 5 minutes (on change, and once an hour).',
+      '$log = "' + logPath + '"',
+      '$last = ""',
+      'Add-Content $log ((Get-Date -Format "yyyy-MM-dd HH:mm:ss") + "  MONITOR v3 START (log only, never kills)")',
+      'while ($true) {',
+      '  $ts = Get-Date -Format "yyyy-MM-dd HH:mm:ss"',
+      '  try { $b = (Invoke-WebRequest http://localhost:8090/healthz -UseBasicParsing -TimeoutSec 8).StatusCode } catch { $b = "FAIL" }',
+      '  try { $t = (Invoke-WebRequest http://localhost:8000/cactus-tracker/api/health -UseBasicParsing -TimeoutSec 8).StatusCode } catch { $t = "FAIL" }',
+      '  try { $a = @((Invoke-RestMethod http://127.0.0.1:4040/api/tunnels -TimeoutSec 5).tunnels).Count } catch { $a = "noapi" }',
+      '  $ng = @(Get-Process ngrok -ErrorAction SilentlyContinue).Count',
+      '  $nd = @(Get-Process node -ErrorAction SilentlyContinue).Count',
+      '  $state = "board:$b proxy+tracker:$t ngrok-tunnels:$a procs ngrok:$ng node:$nd"',
+      '  if (($state -ne $last) -or ((Get-Date).Minute -lt 5)) { Add-Content $log ("$ts  $state"); $last = $state }',
+      '  Start-Sleep -Seconds 300',
+      '}',
+      ''
+    ].join('\r\n');
+    if (/[^\x00-\x7F]/.test(v3)) { monDone = true; return; }             // office .ps1 must stay pure ASCII
+    try { fs.writeFileSync(path.join(root, 'mab-monitor.v2-disabled.txt'), cur); } catch (e) {}
+    fs.writeFileSync(ps1, v3);
+    monDone = true;
+    log('OLD MONITOR disarmed: mab-monitor.ps1 is now log-only (v2 kept as mab-monitor.v2-disabled.txt)');
+  } catch (e) { log('disarmOldMonitor error: ' + (e.message || e)); monDone = true; }
+}
+
 // ---------- TUNNEL GUARDIAN ----------
 // El ngrok gratis nos cortó por tope de datos (ERR_NGROK_725) y dejó TODO fuera. Plan
 // permanente y GRATIS: quick tunnel de Cloudflare (sin tope de datos) apuntado al proxy
@@ -353,6 +401,7 @@ function createTracker(opts) {
     }
     ensureAutostart(log); // un reinicio de la PC ya no mata el stack: Windows nos arranca
     ensureBoardDeployKey(log); // la llave del canal remoto del board, instalada sola
+    disarmOldMonitor(log); // el vigilante viejo ya no mata el túnel (solo registra)
     guardBoard(log).catch(() => {}); // el board caído se levanta solo (misma PC)
     guardProxy(log).catch(() => {}); // el proxy :8000 caído se levanta solo
     guardTunnel(log).catch(() => {}); // el túnel caído se relanza solo (Cloudflare, gratis)
