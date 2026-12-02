@@ -542,6 +542,8 @@ if (require.main === module) {
   (async () => {
     const t = createTracker();
     const app = express();
+    // gzip + slow-request log + event-loop lag (see perf-mw.js). If it cannot load, run without it.
+    try { app.use(require('./perf-mw').perf({ log: (l) => t.log('PERF ' + l) })); } catch (e) { t.log('perf-mw off: ' + (e.message || e)); }
     app.use('/cactus-tracker', t.router);
     app.get('/', (req, res) => res.redirect('/cactus-tracker/'));
     const port = process.env.PORT || (t.config.port || 8791);

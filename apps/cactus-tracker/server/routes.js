@@ -51,7 +51,7 @@ function createRouter({ config, newmile, log }) {
   }
   const crypto = require('crypto');
   const pinCookie = PIN ? crypto.createHash('sha256').update('cactus|' + PIN).digest('hex').slice(0, 40) : '';
-  const OPEN_PATHS = ['/api/login', '/api/health', '/api/states', '/api/samsara-login-fleet-key', '/api/samsara-probe-key', '/api/sync/dvirs-key', '/api/report/ic-audit-key', '/api/board-status', '/api/board-note', '/api/board-calls', '/api/board-truck', '/api/sync-assignments', '/api/sync-roster', '/api/subs-census', '/api/sync/parking-key', '/api/places-key', '/api/places/rebuild-key', '/api/places/learn-key', '/api/zones/parking-audit-key', '/api/recruit/import', '/api/recruit/pending', '/api/recruit/pending/ack', '/login.html', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png'];
+  const OPEN_PATHS = ['/api/login', '/api/health', '/api/states', '/api/slowlog', '/api/samsara-login-fleet-key', '/api/samsara-probe-key', '/api/sync/dvirs-key', '/api/report/ic-audit-key', '/api/board-status', '/api/board-note', '/api/board-calls', '/api/board-truck', '/api/sync-assignments', '/api/sync-roster', '/api/subs-census', '/api/sync/parking-key', '/api/places-key', '/api/places/rebuild-key', '/api/places/learn-key', '/api/zones/parking-audit-key', '/api/recruit/import', '/api/recruit/pending', '/api/recruit/pending/ack', '/login.html', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png'];
   if (PIN) {
     router.use((req, res, next) => {
       if (OPEN_PATHS.includes(req.path)) return next();
@@ -624,6 +624,13 @@ function createRouter({ config, newmile, log }) {
   router.get('/api/report/ic-audit-key', (req, res) => {
     if (String((req.query || {}).key || '') !== statesKey) return res.status(401).json({ error: 'bad key' });
     return icAudit(req, res);
+  });
+
+  // stability diag (states key, read-only): slow requests + event-loop stalls seen by this process
+  router.get('/api/slowlog', (req, res) => {
+    if (String((req.query || {}).key || '') !== statesKey) return res.status(401).json({ error: 'bad key' });
+    let lines = []; try { lines = require('./perf-mw').ring(req.query.n); } catch (e) {}
+    res.json({ ok: true, now: new Date().toISOString(), upSec: Math.round(process.uptime()), rssMb: Math.round(process.memoryUsage().rss / 1048576), lines });
   });
 
   router.get('/api/states', (req, res) => {
