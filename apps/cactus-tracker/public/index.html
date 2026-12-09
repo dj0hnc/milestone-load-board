@@ -564,6 +564,7 @@ body.dark .dsp-juan{background:#5a95f9;color:#0f1420;} body.dark .dsp-mary{backg
     <div class="faltan-pill" id="faltanPill" onclick="toggleFaltan()">—</div>
     <a class="xlink" id="recruitLink" href="recruit.html" style="display:none;" title="Recruiting — the subhauler onboarding cockpit">🤝 RECRUIT</a>
     <a class="xlink" href="/full" target="_blank" title="Open the Load Board">📋 BOARD</a>
+    <a class="xlink" href="invalid.html" target="_blank" title="Invalid Tickets desk — every invalid NewMile ticket by dispatcher, fleet and owner, with links to fix them">🎫 INVALIDS</a>
     <a class="xlink" href="zones.html" title="Dispatcher zones — who owns which truck (Juan / Mary / Jimmy) and move trucks between us">🗺 ZONES</a>
     <button class="xlink" style="background:transparent;cursor:pointer;" onclick="copyTony()" title="Copy 'available but not planned' — ready to paste to Tony">🤠 TONY</button>
     <button class="xlink" id="mileyBtn" style="background:transparent;cursor:pointer;border-color:var(--gold);color:var(--gold);" onclick="openMiley()" title="Miley — the fleet &amp; people AI: dictate call notes, truck briefings, who's available, recruiting">👷‍♀️ MILEY</button>
@@ -1106,9 +1107,14 @@ function money(n){ if(!n)return ""; return "$"+Number(n).toLocaleString("en-US",
 // 🎫 invalid tickets (NewMile review_status invalid*) — always visible: 0 when clean
 function tkHtml(t){
   const n=Number(t.invalid_tickets)||0;
-  return `<span class="badge tk ${n?"bad":""}" onclick="event.stopPropagation();openInvalid('${t.org_id}','${esc(t.number)}')" title="Tickets the driver still has to fix in NewMile${t.invalid_tickets_at?" · checked "+new Date(t.invalid_tickets_at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}">🎫 ${n} invalid</span>`;
+  return `<span class="badge tk ${n?"bad":""}" onclick="event.stopPropagation();openInvalid('${t.org_id}','${esc(t.number)}')" title="Open the 🎫 Invalid Tickets desk on this truck — every ticket, why it's invalid, and the NewMile link to fix it${t.invalid_tickets_at?" · checked "+new Date(t.invalid_tickets_at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}">🎫 ${n} invalid</span>`;
 }
+// 2026-12-09: the 🎫 badge now opens the Invalid Tickets desk (invalid.html) filtered to this truck —
+// every ticket newest first, the reason, owner message, and "Open load ↗" straight into NewMile.
 function openInvalid(org,num){
+  window.open("invalid.html?truck="+encodeURIComponent(org+"|"+num),"_blank"); return;
+}
+function openInvalidModalOld(org,num){
   const t=truckOf(org,num); if(!t)return;
   let list=[]; try{ list=JSON.parse(t.invalid_tickets_json||"[]")||[]; }catch(e){}
   const n=Number(t.invalid_tickets)||0;

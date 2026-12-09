@@ -2071,6 +2071,66 @@ function createRouter({ config, newmile, log }) {
     res.json({ ok: true });
   });
 
+  // ---------- 🎫 INVALID TICKETS DESK (invalid.html) ----------
+  // Full mirror of NewMile tickets that need fixing, split by dispatcher zone / fleet / owner.
+  // PIN-gated like every page API. Writes NOTHING to NewMile — it only links into it.
+  const invalids = require('./invalids');
+  let invRefreshAt = 0;
+  router.get('/invalid', (req, res) => res.redirect(req.baseUrl + '/invalid.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
+  router.get('/api/invalids', async (req, res) => {
+    try {
+      const snap = invalids.snapshot({ goneDays: Math.min(60, Math.max(1, Number(req.query.gone) || 14)) });
+      snap.me = await identityOf(req);
+      snap.refreshing = Date.now() - invRefreshAt < 90 * 1000;
+      // first visit after deploy: the mirror is empty until the 30-min lane runs — kick one pull in the background
+      if (!snap.tix.length && Date.now() - invRefreshAt > 5 * 60 * 1000) {
+        invRefreshAt = Date.now();
+        (async () => { try { if (newmile.connected || await newmile.resume()) { await invalids.sync(newmile, { full: true }); metaSet('board_rev', new Date().toISOString()); invalids.enrichBatch(newmile, 40, 300).catch(() => {}); } } catch (e) { say('invalid desk first pull: ' + (e.message || e)); } })();
+      }
+      res.json(snap);
+    } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+  });
+  router.get('/api/invalids/count', (req, res) => {           // tiny — the board's 🎫 tab badge
+    try {
+      invalids.ensure();
+      const r = get(`SELECT SUM(status = 'waiting') w, SUM(status = 'updated') u, SUM(status = 'final') f FROM invalid_tix WHERE gone_at IS NULL`) || {};
+      const c = get(`SELECT COUNT(*) n FROM invalid_tix WHERE gone_at >= datetime('now', '-7 days')`) || {};
+      res.json({ ok: true, waiting: r.w || 0, updated: r.u || 0, final: r.f || 0, cleared7: c.n || 0 });
+    } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+  });
+  router.post('/api/invalids/refresh', async (req, res) => {
+    if (Date.now() - invRefreshAt < 60 * 1000) return res.json({ ok: true, skipped: 'refreshed less than a minute ago' });
+    invRefreshAt = Date.now();
+    try {
+      if (!(newmile.connected || await newmile.resume())) return res.status(503).json({ error: 'NewMile is not connected on the office PC' });
+      const s = await invalids.sync(newmile, { full: !!(req.body || {}).full });
+      metaSet('board_rev', new Date().toISOString());
+      invalids.enrichBatch(newmile, 40, 300).catch(() => {});   // reasons trickle in behind
+      res.json({ ok: true, sync: s });
+    } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+  });
+  router.post('/api/invalids/reasons', async (req, res) => {   // "why?" for one truck's tickets, live
+    try {
+      const ids = ((req.body || {}).ids || []).map(Number).filter(Boolean).slice(0, 40);
+      if (!ids.length) return res.json({ ok: true, done: [] });
+      if (!(newmile.connected || await newmile.resume())) return res.status(503).json({ error: 'NewMile is not connected on the office PC' });
+      const done = await invalids.enrich(newmile, ids, 120);
+      const rows = all(`SELECT load_id, reason, notes, has_pp, has_pd, ticket_no, gone_at FROM invalid_tix WHERE load_id IN (${ids.map(() => '?').join(',')})`, ...ids);
+      res.json({ ok: true, done, rows });
+    } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+  });
+  router.get('/api/invalids/notes', (req, res) => {
+    res.json({ ok: true, notes: invalids.notesOf(String(req.query.scope || ''), String(req.query.key || '')) });
+  });
+  router.post('/api/invalids/notes', async (req, res) => {
+    const b = req.body || {};
+    const text = String(b.text || '').trim();
+    if ((!text && b.kind !== 'claim') || !b.scope || !b.key) return res.status(400).json({ error: 'scope, key and text are required' });
+    const by = String(b.author || (await identityOf(req)) || 'web').slice(0, 40);
+    invalids.addNote(b.scope, b.key, by, b.kind, text);
+    res.json({ ok: true, notes: invalids.notesOf(String(b.scope), String(b.key)) });
+  });
+
   // ---------- static frontend ----------
   // el HTML nunca se cachea (cada deploy llega al instante al cel); los iconos sí
   router.use(express.static(path.join(__dirname, '..', 'public'), {

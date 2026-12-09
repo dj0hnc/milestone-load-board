@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🎫 Invalid Tickets — Milestone</title>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Same Milestone tokens as the tracker + recruit so the three pages feel like one product. */
+:root{
+  --navy:#31353A; --navy2:#3B4046; --gold:#B89A4E; --gold-d:#9C8140;
+  --bg:#F2F0EB; --card:#FFFFFF; --ink:#2B2D30; --mut:#8A8D92; --line:#E5E2DB;
+  --green:#4E8C63; --green-bg:#EAF2EC; --red:#B0442F; --red-bg:#F7EAE6;
+  --blue:#3F7080; --blue-bg:#E9F0F2; --warm:#FDF8EC; --row-h:#F8F6F1; --amber:#B7791F; --amber-bg:#FBF1DE;
+  --sh-card:0 1px 2px rgba(20,20,20,.06),0 4px 14px rgba(20,20,20,.07);
+}
+body.dark{
+  --navy:#141b24; --navy2:#0e1a2e; --gold:#C8991F; --gold-d:#e3b84a;
+  --bg:#1C2333; --card:#141b24; --ink:#e8ecf3; --mut:#8f97ab; --line:#2e3a47;
+  --green:#22c55e; --green-bg:rgba(34,197,94,.14); --red:#ff6b52; --red-bg:rgba(234,78,44,.16);
+  --blue:#5a95f9; --blue-bg:rgba(90,149,249,.14); --warm:#2d2617; --row-h:#1a2230; --amber:#f0b44c; --amber-bg:rgba(240,180,76,.14);
+  --sh-card:0 1px 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.4);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:14px;}
+a{color:var(--blue);}
+button{font-family:inherit;}
+header{background:var(--navy);color:#fff;padding:12px 14px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:40;}
+h1{font-family:'Barlow Condensed';font-weight:800;font-size:24px;letter-spacing:1px;text-transform:uppercase;line-height:1;}
+h1 small{font-weight:600;font-size:13px;color:var(--gold);letter-spacing:1.5px;display:block;line-height:1.1;}
+.hspacer{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.xlink{font-family:'Barlow Condensed';font-weight:700;font-size:14px;letter-spacing:1px;color:#fff;text-decoration:none;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 12px;background:transparent;cursor:pointer;white-space:nowrap;}
+.xlink:hover{border-color:var(--gold);}
+.xlink.gold{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+.xlink:disabled{opacity:.6;cursor:wait;}
+.syncinfo{font-size:11px;color:rgba(255,255,255,.7);line-height:1.2;text-align:right;}
+.syncinfo b{color:#fff;font-weight:600;}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;padding:12px 14px 4px;}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;box-shadow:var(--sh-card);cursor:pointer;position:relative;}
+.kpi b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;}
+.kpi small{font-family:'Barlow Condensed';font-weight:700;font-size:11.5px;letter-spacing:.8px;color:var(--mut);text-transform:uppercase;}
+.kpi.red b{color:var(--red);} .kpi.amber b{color:var(--amber);} .kpi.green b{color:var(--green);}
+.kpi.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);}
+.kpi .sub{font-size:11px;color:var(--mut);}
+
+/* dispatcher tabs */
+.dtabs{display:flex;gap:8px;padding:10px 14px 2px;overflow-x:auto;}
+.dtab{flex-shrink:0;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;cursor:pointer;box-shadow:var(--sh-card);}
+.dtab .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Barlow Condensed';font-weight:800;font-size:13px;}
+.dtab .nm{font-weight:700;font-size:13.5px;line-height:1.1;}
+.dtab .ct{font-size:11px;color:var(--mut);line-height:1.1;}
+.dtab.on{background:var(--navy);border-color:var(--navy);}
+.dtab.on .nm{color:#fff;} .dtab.on .ct{color:var(--gold);}
+.dtab .me{font-size:9.5px;font-family:'Barlow Condensed';font-weight:800;letter-spacing:1px;color:var(--gold-d);}
+
+/* filter bar */
+.fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px 4px;}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card);}
+.seg button{background:transparent;border:none;color:var(--ink);font-family:'Barlow Condensed';font-weight:800;font-size:13.5px;letter-spacing:.8px;padding:6px 12px;cursor:pointer;white-space:nowrap;}
+.seg button.on{background:var(--gold);color:var(--navy);}
+.seg button small{font-weight:700;opacity:.75;margin-left:3px;}
+.search{flex:1;min-width:200px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;}
+.search input{border:none;outline:none;background:transparent;color:var(--ink);font-family:inherit;font-size:14px;width:100%;}
+.search:focus-within{border-color:var(--gold);}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:4px 14px 2px;align-items:center;}
+.chips .lbl{font-family:'Barlow Condensed';font-weight:800;font-size:12px;letter-spacing:1px;color:var(--mut);text-transform:uppercase;margin-right:2px;}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-size:12px;padding:3px 10px;cursor:pointer;white-space:nowrap;}
+.chip b{font-variant-numeric:tabular-nums;}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+.chip.focus{background:var(--gold);border-color:var(--gold);color:var(--navy);font-weight:700;}
+.sel-sm{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 10px;font-family:inherit;font-size:12.5px;}
+
+main{padding:10px 14px 100px;display:flex;flex-direction:column;gap:10px;}
+.empty{text-align:center;color:var(--mut);padding:50px 10px;font-size:15px;}
+.empty b{display:block;font-size:40px;margin-bottom:6px;}
+
+/* owner card */
+.oc{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-card);overflow:hidden;}
+.oc-h{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;flex-wrap:wrap;}
+.oc-h:hover{background:var(--row-h);}
+.oc .caret{font-size:12px;color:var(--mut);width:14px;transition:transform .15s;}
+.oc.open .caret{transform:rotate(90deg);}
+.oc .oname{font-weight:700;font-size:15px;line-height:1.2;}
+.oc .ometa{font-size:12px;color:var(--mut);}
+.oc .grow{flex:1;min-width:180px;}
+.oc .acts{display:flex;gap:6px;flex-wrap:wrap;}
+.oc-b{border-top:1px solid var(--line);display:none;}
+.oc.open .oc-b{display:block;}
+.fl{font-family:'Barlow Condensed';font-weight:800;font-size:11px;letter-spacing:1px;border-radius:6px;padding:1px 7px;text-transform:uppercase;white-space:nowrap;}
+.fl.cactus{background:var(--green-bg);color:var(--green);}
+.fl.ckj{background:var(--blue-bg);color:var(--blue);}
+.fl.other{background:var(--amber-bg);color:var(--amber);}
+.dbadge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:999px;color:#fff;font-family:'Barlow Condensed';font-weight:800;font-size:12px;padding:0 6px;}
+.cnts{display:flex;gap:5px;align-items:center;}
+.cnt{font-family:'Barlow Condensed';font-weight:800;font-size:15px;border-radius:8px;padding:1px 8px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.cnt.w{background:var(--red-bg);color:var(--red);}
+.cnt.u{background:var(--amber-bg);color:var(--amber);}
+.cnt.f{background:var(--row-h);color:var(--mut);border:1px solid var(--line);}
+.cnt.c{background:var(--green-bg);color:var(--green);}
+.age{font-family:'Barlow Condensed';font-weight:700;font-size:13px;color:var(--mut);white-space:nowrap;}
+.age.old{color:var(--red);}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
+.btn:hover{border-color:var(--gold);}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+.btn.ok{background:var(--green-bg);border-color:var(--green);color:var(--green);}
+.lastnote{font-size:11.5px;color:var(--mut);padding:0 12px 8px 36px;margin-top:-4px;}
+.lastnote b{color:var(--green);}
+
+/* truck rows */
+.tr{border-top:1px solid var(--line);}
+.tr:first-child{border-top:none;}
+.tr-h{display:grid;grid-template-columns:18px minmax(90px,130px) 1fr auto auto;gap:10px;align-items:center;padding:8px 12px 8px 14px;cursor:pointer;}
+.tr-h:hover{background:var(--row-h);}
+.tr .caret{font-size:11px;color:var(--mut);transition:transform .15s;}
+.tr.open .caret{transform:rotate(90deg);}
+.tnum{font-family:'Barlow Condensed';font-weight:800;font-size:18px;letter-spacing:.5px;line-height:1;}
+.tnum small{display:block;font-family:'Poppins';font-weight:500;font-size:10.5px;color:var(--mut);letter-spacing:0;}
+.tdrv{font-size:12.5px;line-height:1.3;min-width:0;}
+.tdrv .mut{color:var(--mut);font-size:11.5px;}
+.tr-b{display:none;padding:0 12px 10px 14px;}
+.tr.open .tr-b{display:block;}
+.tr-tools{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 8px 28px;}
+
+/* ticket rows */
+.tk{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0 0 28px;background:var(--bg);}
+.tk.st-final{opacity:.85;}
+.tk.gone{background:var(--green-bg);border-color:transparent;}
+.tk .td{font-family:'Barlow Condensed';font-weight:800;font-size:15px;line-height:1.1;}
+.tk .td small{display:block;font-weight:700;font-size:12px;color:var(--mut);}
+.tk .td small.old{color:var(--red);}
+.tk .tb{min-width:0;font-size:12.5px;line-height:1.35;}
+.tk .tb .ttl{font-weight:700;font-size:13px;}
+.tk .tb .mut{color:var(--mut);}
+.tk .tb .why{margin-top:3px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+.tk .tb .rnote{color:var(--red);font-style:italic;}
+.pill{font-family:'Barlow Condensed';font-weight:800;font-size:11px;letter-spacing:.7px;border-radius:6px;padding:1px 7px;text-transform:uppercase;white-space:nowrap;}
+.pill.w{background:var(--red-bg);color:var(--red);}
+.pill.u{background:var(--amber-bg);color:var(--amber);}
+.pill.f{background:var(--row-h);color:var(--mut);border:1px solid var(--line);}
+.pill.c{background:var(--green);color:#fff;}
+.pill.r{background:var(--navy);color:#fff;}
+.pill.r.unk{background:transparent;color:var(--mut);border:1px dashed var(--line);}
+.tk .ta{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+
+/* flat ticket table */
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-card);overflow-x:auto;}
+.tbl table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.tbl th{font-family:'Barlow Condensed';font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);white-space:nowrap;}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+.tbl tr:hover td{background:var(--row-h);}
+.tbl td.num{font-family:'Barlow Condensed';font-weight:800;font-size:15px;white-space:nowrap;}
+.more{text-align:center;padding:12px;}
+
+/* side panel (notes / message) */
+.scrim{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:60;display:none;}
+.scrim.open{display:block;}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--card);z-index:61;box-shadow:-8px 0 30px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .2s;display:flex;flex-direction:column;}
+.panel.open{transform:none;}
+.panel header{position:static;}
+.panel .pb{padding:14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;}
+.panel textarea{width:100%;min-height:200px;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;background:var(--bg);color:var(--ink);resize:vertical;}
+.panel textarea.short{min-height:70px;}
+.nlist{display:flex;flex-direction:column;gap:6px;}
+.nrow{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px;background:var(--bg);}
+.nrow .nm{font-size:11px;color:var(--mut);}
+.nrow.notified{border-color:var(--green);}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:100;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none;}
+.toast.show{display:block;}
+.kbd{font-family:'Barlow Condensed';font-weight:700;font-size:11px;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:0 4px;}
+.help{font-size:12px;color:var(--mut);padding:2px 14px 0;}
+@media (max-width:640px){
+  .tr-h{grid-template-columns:16px 1fr auto;}
+  .tr-h .tdrv{grid-column:2/4;grid-row:2;}
+  .tk{grid-template-columns:70px 1fr;}
+  .tk .ta{grid-column:1/3;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;}
+  .tk,.tr-tools{margin-left:0;padding-left:8px;}
+  .lastnote{padding-left:12px;}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1><small>Milestone · Texas dispatch</small>🎫 Invalid Tickets</h1></div>
+  <div class="hspacer">
+    <div class="syncinfo" id="syncInfo">loading…</div>
+    <button class="xlink gold" id="refreshBtn" onclick="refreshNM()" title="Pull the latest invalid tickets from NewMile now (also runs by itself every 30 min)">↻ REFRESH FROM NEWMILE</button>
+    <button class="xlink" onclick="exportCSV()" title="Download what you see as a CSV (opens in Excel)">⬇ CSV</button>
+    <a class="xlink" href="./" title="Back to the Cactus Tracker">🚛 TRACKER</a>
+    <a class="xlink" href="/full" target="_blank" title="Open the Load Board">📋 BOARD</a>
+    <a class="xlink" href="zones.html" title="Dispatcher zones (who owns which truck)">🗺 ZONES</a>
+    <button class="xlink" id="themeBtn" onclick="toggleTheme()" title="Light/dark theme">🌙</button>
+  </div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+<div class="dtabs" id="dtabs"></div>
+<div class="fbar">
+  <div class="seg" id="fleetSeg"></div>
+  <div class="search"><span>🔍</span><input id="q" placeholder="Truck, driver, owner, order, customer, ticket # …" autocomplete="off" oninput="onSearch()"><span class="kbd" style="color:var(--mut);border-color:var(--line)">/</span></div>
+  <div class="seg" id="viewSeg"></div>
+  <select class="sel-sm" id="sortSel" onchange="S.sort=this.value;save();render()" title="Sort">
+    <option value="count">Most tickets first</option>
+    <option value="newest">Newest ticket first</option>
+    <option value="oldest">Oldest ticket first</option>
+    <option value="az">A → Z</option>
+  </select>
+</div>
+<div class="chips" id="stChips"></div>
+<div class="chips" id="rsChips"></div>
+<div class="chips" id="agChips"></div>
+<main id="main"><div class="empty"><b>🎫</b>Loading invalid tickets…</div></main>
+
+<div class="scrim" id="scrim" onclick="closePanel()"></div>
+<div class="panel" id="panel"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
+const LSs=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const NM="https://app.newmile.com";
+const J=v=>esc(JSON.stringify(v));   // JSON literal safe inside a double-quoted onclick
+const money=n=>"$"+Math.round(n||0).toLocaleString("en-US");
+function toast(m,ms){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),ms||2600);}
+function applyTheme(){document.body.classList.toggle("dark",LS("ct_theme","")==="dark");$("themeBtn").textContent=document.body.classList.contains("dark")?"☀️":"🌙";}
+function toggleTheme(){LSs("ct_theme",document.body.classList.contains("dark")?"light":"dark");applyTheme();}
+applyTheme();
+
+// ---------- state ----------
+const S=Object.assign({disp:"",fleet:"all",view:"owners",sort:"count",st:"open",rs:"",ag:"",q:"",focusTruck:"",focusOwner:""},
+  (()=>{try{return JSON.parse(LS("inv_state","{}"))||{};}catch(e){return {};}})());
+S.q="";S.focusTruck="";S.focusOwner="";
+function save(){LSs("inv_state",JSON.stringify({disp:S.disp,fleet:S.fleet,view:S.view,sort:S.sort,st:S.st}));}
+let D=null, ROWS=[], OPEN=new Set(), SHOWN=300, ME="";
+const TODAY=new Date(Date.now()-6*3600e3).toISOString().slice(0,10);
+const daysAgo=d=>d?Math.max(0,Math.round((Date.parse(TODAY)-Date.parse(d))/864e5)):0;
+
+const STATUS={w:{lbl:"Waiting on driver",short:"WAITING",cls:"w"},u:{lbl:"Driver fixed → review",short:"DRIVER FIXED",cls:"u"},f:{lbl:"Final invalid",short:"FINAL",cls:"f"},c:{lbl:"Cleared",short:"CLEARED",cls:"c"}};
+const REASONS=[
+  {k:"dup",lbl:"Duplicate",re:/dup/i},
+  {k:"truck",lbl:"Truck mismatch",re:/truck/i},
+  {k:"date",lbl:"Date mismatch",re:/date|day/i},
+  {k:"photo",lbl:"Photo / image",re:/photo|image|upload|picture|pic\b|blurr|illegible|legib/i},
+  {k:"loc",lbl:"Pickup / drop-off",re:/drop|pick ?up|pickup|location|site|plant|pit/i},
+  {k:"qty",lbl:"Quantity / hours",re:/qty|quant|hour|time|weight|ton|yard|load count/i},
+  {k:"order",lbl:"Wrong order / job",re:/order|job|\bpo\b|customer|material/i},
+  {k:"other",lbl:"Other",re:/./},
+];
+function reasonOf(t){
+  const txt=((t.rs||"")+" "+(t.n||"")).trim();
+  if(!txt) return t.ra?"other":"unk";
+  for(const r of REASONS) if(r.re.test(txt)) return r.k;
+  return "other";
+}
+const RLBL=k=>k==="unk"?"Not checked yet":(REASONS.find(r=>r.k===k)||{}).lbl||k;
+const AGES=[{k:"7",lbl:"This week (≤7d)",f:a=>a<=7},{k:"30",lbl:"8–30 days",f:a=>a>7&&a<=30},{k:"90",lbl:"31–90 days",f:a=>a>30&&a<=90},{k:"old",lbl:"90+ days",f:a=>a>90}];
+
+function fleetOf(t,tr){
+  if(tr) return tr.org==="CACTUS"?"cactus":"ckj";
+  const f=(t.fl||"")+" "+(t.ow||"");
+  if(/cactus/i.test(t.fl||"")) return "cactus";
+  if(/ckj|kennemer|arango/i.test(f)) return "ckj";
+  return "other";
+}
+const FLEETS=[{k:"all",lbl:"ALL"},{k:"cactus",lbl:"CACTUS"},{k:"ckj",lbl:"CKJ"},{k:"other",lbl:"OTHER FLEETS"}];
+const FLBL={cactus:"Cactus",ckj:"CKJ",other:"Other fleet"};
+
+function dispList(){return (D&&D.dispatchers)||[];}
+function dispById(id){return dispList().find(d=>d.id===id);}
+function dispBadge(id,title){const d=dispById(id);if(!d)return `<span class="dbadge" style="background:var(--mut)" title="${esc(title||"Nobody owns this yet")}">?</span>`;return `<span class="dbadge" style="background:${esc(d.color)}" title="${esc(d.name+(title?" · "+title:""))}">${esc(d.short||d.name[0])}</span>`;}
+
+// ---------- data ----------
+function build(){
+  const TR=D.trucks||{}, CL=D.claims||{};
+  ROWS=D.tix.map(t=>{
+    const tr=t.k?TR[t.k]:null;
+    const owner=(t.ow||(tr&&tr.ow)||t.hl||"Unknown owner").trim();
+    const st=t.g?"c":t.s==="waiting"?"w":t.s==="updated"?"u":"f";
+    let disp=tr&&tr.disp?tr.disp:"", via=tr&&tr.disp?(tr.why||"tracker zone"):"";
+    if(!disp&&CL[owner]){disp=CL[owner];via="claimed";}
+    const truck=tr?tr.dn:(t.tn||"?");
+    const age=daysAgo(t.d);
+    const r=reasonOf(t);
+    const hay=[truck,t.tn,t.dv,owner,t.r,t.c,t.tk,t.o,t.id,t.pk,t.dr,tr&&tr.drv,t.n,t.rs].join(" ").toLowerCase();
+    return Object.assign({},t,{tr,owner,st,disp,via,truck,tkey:t.k||("X|"+(t.tn||"?")),fleet:fleetOf(t,tr),age,rk:r,hay});
+  });
+}
+function base(opts){       // everything except the filter named in opts.skip
+  const o=opts||{}, q=S.q.trim().toLowerCase();
+  return ROWS.filter(t=>{
+    if(o.skip!=="disp"&&S.disp){ if(S.disp==="_none"?t.disp:t.disp!==S.disp) return false; }
+    if(o.skip!=="fleet"&&S.fleet!=="all"&&t.fleet!==S.fleet) return false;
+    if(o.skip!=="st"){ if(S.st==="open"?t.st==="c":S.st!=="all"&&t.st!==S.st) return false; }
+    if(o.skip!=="rs"&&S.rs&&t.rk!==S.rs) return false;
+    if(o.skip!=="ag"&&S.ag){const a=AGES.find(x=>x.k===S.ag);if(a&&!a.f(t.age))return false;}
+    if(S.focusTruck&&t.tkey!==S.focusTruck) return false;
+    if(S.focusOwner&&t.owner!==S.focusOwner) return false;
+    if(q&&!q.split(/\s+/).every(w=>t.hay.includes(w))) return false;
+    return true;
+  });
+}
+
+// ---------- render ----------
+function render(){
+  if(!D) return;
+  renderKpis(); renderTabs(); renderFilters();
+  const rows=base();
+  const m=$("main");
+  if(!rows.length){
+    const anyOpen=ROWS.some(t=>t.st!=="c");
+    m.innerHTML=`<div class="empty"><b>${anyOpen?"🔎":"🎉"}</b>${anyOpen?"Nothing matches these filters.":"No invalid tickets. Clean board!"}</div>`;return;
+  }
+  if(S.view==="tickets") return renderTable(rows);
+  if(S.view==="trucks") return renderTrucks(rows);
+  renderOwners(rows);
+}
+function counts(rows){const c={w:0,u:0,f:0,c:0};for(const t of rows)c[t.st]++;return c;}
+function cntHtml(c){return `<span class="cnts">${c.w?`<span class="cnt w" title="Waiting on the driver">${c.w}</span>`:""}${c.u?`<span class="cnt u" title="Driver fixed it — needs our review">${c.u}</span>`:""}${c.f?`<span class="cnt f" title="Final invalid (rejected)">${c.f}</span>`:""}${c.c?`<span class="cnt c" title="Cleared recently">✓${c.c}</span>`:""}</span>`;}
+
+function renderKpis(){
+  const scope=ROWS.filter(t=>(!S.disp||(S.disp==="_none"?!t.disp:t.disp===S.disp))&&(S.fleet==="all"||t.fleet===S.fleet));
+  const c=counts(scope);
+  const open=scope.filter(t=>t.st!=="c");
+  const trucks=new Set(open.map(t=>t.tkey)).size;
+  const oldest=open.reduce((m,t)=>Math.max(m,t.age),0);
+  const held=open.filter(t=>t.st!=="f").reduce((s,t)=>s+(Number(t.py)||0),0);
+  const c7=scope.filter(t=>t.st==="c"&&daysAgo(t.g)<=7).length;
+  const k=(cls,val,lbl,sub,st)=>`<div class="kpi ${cls} ${S.st===st?"sel":""}" ${st?`onclick="setSt('${st}')"`:""}><b>${val}</b><small>${lbl}</small>${sub?`<div class="sub">${sub}</div>`:""}</div>`;
+  $("kpis").innerHTML=
+    k("red",(c.w+c.u+c.f).toLocaleString(),"Open invalid loads",trucks+" trucks","open")+
+    k("red",c.w.toLocaleString(),"Waiting on driver","driver must fix in app","w")+
+    k("amber",c.u.toLocaleString(),"Driver fixed → review","our team re-checks","u")+
+    k("",c.f.toLocaleString(),"Final invalid","rejected for good","f")+
+    k("green",c7.toLocaleString(),"Cleared · 7 days","since we started watching","c")+
+    k(oldest>90?"red":"",oldest+"d","Oldest open","days since the load")+
+    (held?k("amber",money(held),"Hauler pay on hold","truck pay on these loads",""):"");
+}
+function renderTabs(){
+  const scope=ROWS.filter(t=>t.st!=="c"&&(S.fleet==="all"||t.fleet===S.fleet));
+  const by={};for(const t of scope){const k=t.disp||"_none";by[k]=(by[k]||0)+1;}
+  const cl={};for(const t of ROWS)if(t.st==="c"&&daysAgo(t.g)<=7){const k=t.disp||"_none";cl[k]=(cl[k]||0)+1;}
+  const tab=(id,nm,color,short,isMe)=>{
+    const n=id?by[id]||0:scope.length, c=id?cl[id]||0:Object.values(cl).reduce((a,b)=>a+b,0);
+    return `<div class="dtab ${S.disp===id?"on":""}" onclick="setDisp('${id}')"><span class="dot" style="background:${color}">${esc(short)}</span><div><div class="nm">${esc(nm)} ${isMe?'<span class="me">· YOU</span>':""}</div><div class="ct">${n.toLocaleString()} open${c?` · ✓${c} cleared`:""}</div></div></div>`;
+  };
+  $("dtabs").innerHTML=tab("","Everyone","var(--gold-d)","ALL")+dispList().map(d=>tab(d.id,d.name,d.color,d.short||d.name[0],d.id===ME)).join("")+tab("_none","Unassigned","var(--mut)","?");
+}
+function renderFilters(){
+  const fb=base({skip:"fleet"});const fc={all:0};for(const t of fb){fc.all++;fc[t.fleet]=(fc[t.fleet]||0)+1;}
+  $("fleetSeg").innerHTML=FLEETS.map(f=>`<button class="${S.fleet===f.k?"on":""}" onclick="setFleet('${f.k}')">${f.lbl}<small>${(fc[f.k]||0).toLocaleString()}</small></button>`).join("");
+  $("viewSeg").innerHTML=[["owners","BY OWNER"],["trucks","BY TRUCK"],["tickets","TICKETS"]].map(([k,l])=>`<button class="${S.view===k?"on":""}" onclick="setView('${k}')">${l}</button>`).join("");
+  $("sortSel").value=S.sort;
+  const sb=base({skip:"st"});const sc=counts(sb);
+  const stc=(k,l,n)=>`<span class="chip ${S.st===k?"on":""}" onclick="setSt('${k}')">${l} <b>${n.toLocaleString()}</b></span>`;
+  let h=`<span class="lbl">Status</span>`+stc("open","All open",sc.w+sc.u+sc.f)+stc("w","🔴 Waiting on driver",sc.w)+stc("u","🟠 Driver fixed → review",sc.u)+stc("f","⚫ Final invalid",sc.f)+stc("c","✅ Cleared",sc.c);
+  if(S.focusTruck){const t=ROWS.find(r=>r.tkey===S.focusTruck);h+=` <span class="chip focus" onclick="clearFocus()">🚛 Truck ${esc(t?t.truck:S.focusTruck.split("|")[1])} ✕</span>`;}
+  if(S.focusOwner) h+=` <span class="chip focus" onclick="clearFocus()">🏢 ${esc(S.focusOwner)} ✕</span>`;
+  $("stChips").innerHTML=h;
+  const rb=base({skip:"rs"});const rc={};for(const t of rb)rc[t.rk]=(rc[t.rk]||0)+1;
+  $("rsChips").innerHTML=`<span class="lbl">Why</span><span class="chip ${!S.rs?"on":""}" onclick="setRs('')">Any</span>`+
+    REASONS.concat([{k:"unk"}]).filter(r=>rc[r.k]).map(r=>`<span class="chip ${S.rs===r.k?"on":""}" onclick="setRs('${r.k}')">${esc(RLBL(r.k))} <b>${rc[r.k]}</b></span>`).join("");
+  const ab=base({skip:"ag"});
+  $("agChips").innerHTML=`<span class="lbl">Age</span><span class="chip ${!S.ag?"on":""}" onclick="setAg('')">Any</span>`+
+    AGES.map(a=>{const n=ab.filter(t=>a.f(t.age)).length;return n?`<span class="chip ${S.ag===a.k?"on":""}" onclick="setAg('${a.k}')">${a.lbl} <b>${n}</b></span>`:"";}).join("");
+}
+
+function groupBy(rows,keyFn){const m=new Map();for(const t of rows){const k=keyFn(t);if(!m.has(k))m.set(k,[]);m.get(k).push(t);}return m;}
+const newestFirst=(a,b)=>(a.d<b.d?1:a.d>b.d?-1:b.id-a.id);
+function sortGroups(arr){
+  const s=S.sort;
+  arr.sort((a,b)=>{
+    if(s==="az") return a.name.localeCompare(b.name);
+    if(s==="newest") return a.newest<b.newest?1:a.newest>b.newest?-1:0;
+    if(s==="oldest") return a.oldest<b.oldest?-1:a.oldest>b.oldest?1:0;
+    return b.open-a.open||b.list.length-a.list.length;
+  });
+  return arr;
+}
+function mkGroup(name,list){
+  list.sort(newestFirst);
+  return {name,list,open:list.filter(t=>t.st!=="c").length,newest:list[0].d||"",oldest:list.reduce((m,t)=>!m||(t.d&&t.d<m)?t.d:m,"")};
+}
+
+function renderOwners(rows){
+  const groups=sortGroups([...groupBy(rows,t=>t.owner)].map(([k,l])=>mkGroup(k,l)));
+  $("main").innerHTML=groups.slice(0,SHOWN).map(ownerCard).join("")+moreBtn(groups.length,"owners");
+}
+function ownerCard(g){
+  const l=g.list, c=counts(l), fleets=[...new Set(l.map(t=>t.fleet))];
+  const disps=[...new Set(l.map(t=>t.disp))];
+  const anyUnzoned=l.some(t=>!t.tr||!t.tr.disp);
+  const trucks=groupBy(l,t=>t.tkey);
+  const oid="o:"+g.name, open=OPEN.has(oid)||!!S.focusOwner||!!S.focusTruck;
+  const oldestAge=daysAgo(g.oldest);
+  const held=l.filter(t=>t.st==="w"||t.st==="u").reduce((s,t)=>s+(Number(t.py)||0),0);
+  const note=(D.notes||{})["owner:"+g.name];
+  const claim=(D.claims||{})[g.name]||"";
+  const claimSel=anyUnzoned?`<select class="sel-sm" onclick="event.stopPropagation()" onchange="claimOwner(${J(g.name)},this.value)" title="Who chases this owner (trucks the tracker doesn't zone)"><option value="">🙋 Assign to…</option>${dispList().map(d=>`<option value="${esc(d.id)}" ${claim===d.id?"selected":""}>${esc(d.name)}</option>`).join("")}</select>`:"";
+  return `<div class="oc ${open?"open":""}" data-oid="${esc(oid)}">
+    <div class="oc-h" onclick="toggle(this)">
+      <span class="caret">▶</span>
+      ${disps.map(d=>dispBadge(d)).join("")}
+      <div class="grow"><div class="oname">${esc(g.name)}</div>
+        <div class="ometa">${fleets.map(f=>`<span class="fl ${f}">${FLBL[f]}</span>`).join(" ")} · ${trucks.size} truck${trucks.size>1?"s":""} · newest ${esc(g.newest)} · <span class="age ${oldestAge>60?"old":""}">oldest ${oldestAge}d</span>${held?` · <b style="color:var(--amber)">${money(held)}</b> pay on hold`:""}</div></div>
+      ${cntHtml(c)}
+      <div class="acts" onclick="event.stopPropagation()">
+        ${claimSel}
+        <button class="btn gold" onclick="openMessage('owner',${J(g.name)})" title="Ready-to-send text for this owner with every ticket + link">📋 Message</button>
+        <button class="btn" onclick="openNotes('owner',${J(g.name)},${J(g.name)})" title="Notes / who was told">📝${note&&note.cnt?" "+note.cnt:""}</button>
+      </div>
+    </div>
+    ${note?`<div class="lastnote">${note.kind==="notified"?"<b>✓ Notified</b>":"📝"} ${esc(note.text)} — ${esc(note.by||"")} · ${esc(fmtTs(note.ts))}</div>`:""}
+    <div class="oc-b">${open?trucksHtml(trucks):""}</div>
+  </div>`;
+}
+function trucksHtml(map){
+  const arr=sortGroups([...map].map(([k,l])=>mkGroup(k,l)));
+  return arr.map(g=>truckRow(g,true)).join("");
+}
+function renderTrucks(rows){
+  const groups=sortGroups([...groupBy(rows,t=>t.tkey)].map(([k,l])=>mkGroup(k,l)));
+  $("main").innerHTML=`<div class="oc open"><div class="oc-b" style="display:block;border-top:none">${groups.slice(0,SHOWN).map(g=>truckRow(g,false)).join("")}</div></div>`+moreBtn(groups.length,"trucks");
+}
+function truckRow(g,inOwner){
+  const l=g.list, t0=l[0], tr=t0.tr, c=counts(l), tid="t:"+g.name;
+  const open=OPEN.has(tid)||S.focusTruck===g.name;
+  const unk=l.filter(t=>!t.ra&&t.st!=="c").length;
+  const drivers=[...new Set(l.map(t=>t.dv).filter(Boolean))];
+  const ph=tr&&tr.ph?String(tr.ph):"";
+  const note=(D.notes||{})["truck:"+g.name];
+  return `<div class="tr ${open?"open":""}" data-tid="${esc(tid)}">
+    <div class="tr-h" onclick="toggle(this)">
+      <span class="caret">▶</span>
+      <div class="tnum">${esc(t0.truck)}<small>${tr?(tr.org==="CACTUS"?"Cactus":"KT / CKJ")+(tr.div?" · "+esc(tr.div):""):"not in tracker"}</small></div>
+      <div class="tdrv">${esc((tr&&tr.drv)||drivers[0]||"—")}${drivers.length>1?` <span class="mut">+${drivers.length-1} more drivers</span>`:""}
+        <div class="mut">${inOwner?"":esc(t0.owner)+" · "}${dispBadge(t0.disp,t0.via)} ${t0.via?esc(t0.via):"no zone owner"}${note?` · 📝 ${esc(note.text.slice(0,60))}`:""}</div></div>
+      <span class="age ${daysAgo(g.oldest)>60?"old":""}">${daysAgo(g.oldest)}d</span>
+      ${cntHtml(c)}
+    </div>
+    <div class="tr-b">${open?truckBody(g,ph,unk):""}</div>
+  </div>`;
+}
+function truckBody(g,ph,unk){
+  const l=g.list, t0=l[0];
+  const key=J(g.name), label=J(t0.truck);
+  return `<div class="tr-tools">
+      ${unk?`<button class="btn gold" onclick="checkWhy(${key},this)" title="Ask NewMile the rejection reason for each of these loads (40 per click)">🔍 Why? (${unk>40?"next 40 of "+unk:unk})</button>`:""}
+      <button class="btn" onclick="openMessage('truck',${key})">📋 Message</button>
+      ${ph?`<a class="btn" href="tel:${esc(ph)}">📞 Call</a><a class="btn" href="sms:${esc(ph)}" onclick="return smsTruck(event,${key},${J(ph)})">💬 Text</a>`:""}
+      <button class="btn" onclick="openNotes('truck',${key},${label})">📝 Notes</button>
+      <button class="btn" onclick="focusTruck(${key})" title="Show only this truck">🎯 Only this truck</button>
+    </div>`+l.map(tkRow).join("");
+}
+function tkRow(t){
+  const st=STATUS[t.st];
+  const photo=t.pp||t.pd;
+  const reason=t.rs||(t.n?"":"");
+  return `<div class="tk st-${t.st==="f"?"final":""} ${t.st==="c"?"gone":""}">
+    <div class="td">${esc(fmtD(t.d))}<small class="${t.age>60?"old":""}">${t.age}d ago</small></div>
+    <div class="tb">
+      <div class="ttl">${esc(t.r||("Order "+(t.o||"")))}${t.c?` <span class="mut">· ${esc(t.c)}</span>`:""}</div>
+      ${t.pk||t.dr?`<div class="mut">${esc(t.pk||"?")}${t.dr&&t.dr!==t.pk?" → "+esc(t.dr):""}</div>`:""}
+      <div class="mut">${t.tk?"Ticket #"+esc(t.tk)+" · ":""}${t.q&&Number(t.q)?esc(t.q)+" "+esc(t.u||"")+" · ":""}${t.mt?esc(t.mt)+" · ":""}${t.tt?esc(t.tt)+" · ":""}${esc(t.dv||"")}${t.m?" · <b>manual</b>":""}</div>
+      <div class="why"><span class="pill ${st.cls}">${t.st==="c"?"✓ cleared "+esc(fmtD(t.g)):st.short}</span>
+        <span class="pill r ${t.rk==="unk"?"unk":""}">${esc(t.rs||RLBL(t.rk))}</span>
+        ${t.n?`<span class="rnote">“${esc(t.n)}”</span>`:""}
+        ${t.ln?`<span class="mut">driver note: ${esc(t.ln)}</span>`:""}
+        ${t.hp===0&&t.hd===0?`<span class="mut">no ticket photo</span>`:""}</div>
+    </div>
+    <div class="ta">
+      <a class="btn gold" href="${NM}/loads/${t.id}" target="_blank" rel="noopener" title="Open this load in NewMile to fix / validate">Open load ↗</a>
+      ${t.o?`<a class="btn" href="${NM}/orders/${t.o}" target="_blank" rel="noopener">Order ↗</a>`:""}
+      ${photo?`<a class="btn" href="${esc(photo)}" target="_blank" rel="noopener">📷 Photo</a>`:""}
+    </div>
+  </div>`;
+}
+function renderTable(rows){
+  rows=rows.slice().sort(S.sort==="oldest"?(a,b)=>-newestFirst(a,b):newestFirst);
+  const h=rows.slice(0,SHOWN).map(t=>`<tr>
+    <td class="num">${esc(fmtD(t.d))}<div class="age ${t.age>60?"old":""}">${t.age}d</div></td>
+    <td><span class="pill ${STATUS[t.st].cls}">${STATUS[t.st].short}</span></td>
+    <td class="num"><a href="#" onclick="focusTruck(${J(t.tkey)});return false">${esc(t.truck)}</a></td>
+    <td>${dispBadge(t.disp,t.via)}</td>
+    <td>${esc(t.owner)}<div class="age">${FLBL[t.fleet]}</div></td>
+    <td>${esc(t.dv)}</td>
+    <td>${esc(t.r||"")}<div class="age">${esc(t.c||"")}</div></td>
+    <td>${esc(t.tk||"")}</td>
+    <td><span class="pill r ${t.rk==="unk"?"unk":""}">${esc(t.rs||RLBL(t.rk))}</span>${t.n?`<div style="font-size:11.5px;color:var(--red)">${esc(t.n)}</div>`:""}</td>
+    <td style="white-space:nowrap"><a class="btn gold" href="${NM}/loads/${t.id}" target="_blank" rel="noopener">Load ↗</a> ${t.o?`<a class="btn" href="${NM}/orders/${t.o}" target="_blank" rel="noopener">Order ↗</a>`:""}</td>
+  </tr>`).join("");
+  $("main").innerHTML=`<div class="tbl"><table><thead><tr><th>Date</th><th>Status</th><th>Truck</th><th>Who</th><th>Owner</th><th>Driver</th><th>Order / customer</th><th>Ticket #</th><th>Why</th><th></th></tr></thead><tbody>${h}</tbody></table></div>`+moreBtn(rows.length,"tickets");
+}
+function moreBtn(total,what){return total>SHOWN?`<div class="more"><button class="btn" onclick="SHOWN+=300;render()">Show more (${(total-SHOWN).toLocaleString()} more ${what})</button></div>`:"";}
+function fmtD(d){if(!d)return "";const p=d.split("-");return p.length===3?`${+p[1]}/${+p[2]}/${p[0].slice(2)}`:d;}
+function fmtTs(ts){try{return new Date(ts).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}catch(e){return ts;}}
+
+// ---------- interactions ----------
+function toggle(el){
+  const box=el.closest(".oc,.tr"); const id=box.dataset.oid||box.dataset.tid;
+  if(OPEN.has(id)){OPEN.delete(id);box.classList.remove("open");return;}
+  OPEN.add(id);box.classList.add("open");
+  const body=box.querySelector(id.startsWith("o:")?".oc-b":".tr-b");
+  if(id.startsWith("o:")){const rows=base().filter(t=>t.owner===id.slice(2));body.innerHTML=trucksHtml(groupBy(rows,t=>t.tkey));}
+  else{const rows=base().filter(t=>t.tkey===id.slice(2));const g=mkGroup(id.slice(2),rows);const tr=rows[0]&&rows[0].tr;body.innerHTML=truckBody(g,tr&&tr.ph?String(tr.ph):"",rows.filter(t=>!t.ra&&t.st!=="c").length);}
+}
+function setDisp(v){S.disp=v;SHOWN=300;save();render();}
+function setFleet(v){S.fleet=v;SHOWN=300;save();render();}
+function setView(v){S.view=v;SHOWN=300;save();render();}
+function setSt(v){S.st=v;SHOWN=300;save();render();}
+function setRs(v){S.rs=v;render();}
+function setAg(v){S.ag=v;render();}
+let _st=null;function onSearch(){clearTimeout(_st);_st=setTimeout(()=>{S.q=$("q").value;SHOWN=300;render();},160);}
+function focusTruck(k){S.focusTruck=k;S.focusOwner="";S.disp="";S.st="all";S.view="trucks";OPEN.add("t:"+k);render();window.scrollTo({top:0,behavior:"smooth"});}
+function clearFocus(){S.focusTruck="";S.focusOwner="";S.st="open";history.replaceState(null,"",location.pathname);render();}
+document.addEventListener("keydown",e=>{
+  if(e.key==="/"&&document.activeElement!==$("q")){e.preventDefault();$("q").focus();}
+  else if(e.key==="Escape"){if($("panel").classList.contains("open"))closePanel();else if(S.q){$("q").value="";S.q="";render();}}
+});
+
+async function claimOwner(owner,disp){
+  try{
+    await fetch("api/invalids/notes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scope:"owner",key:owner,kind:"claim",text:disp})});
+    if(disp)D.claims[owner]=disp;else delete D.claims[owner];
+    build();render();toast(disp?`${owner} → ${(dispById(disp)||{}).name}`:"Released");
+  }catch(e){toast("Could not save: "+e.message);}
+}
+async function checkWhy(tkey,btn){
+  const ids=ROWS.filter(t=>t.tkey===tkey&&!t.ra&&t.st!=="c").map(t=>t.id).slice(0,40);
+  if(!ids.length)return;
+  btn.disabled=true;btn.textContent="🔍 Asking NewMile…";
+  try{
+    const r=await fetch("api/invalids/reasons",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids})});
+    const j=await r.json(); if(!r.ok)throw new Error(j.error||r.status);
+    const byId=new Map((j.rows||[]).map(x=>[x.load_id,x]));
+    for(const t of D.tix){const x=byId.get(t.id);if(!x)continue;t.rs=x.reason||"";t.n=x.notes||t.n;t.hp=x.has_pp;t.hd=x.has_pd;t.ra=1;if(x.ticket_no&&!t.tk)t.tk=x.ticket_no;if(x.gone_at&&!t.g)t.g=x.gone_at.slice(0,10);}
+    build();render();toast(`Reasons loaded for ${j.done.length} load${j.done.length===1?"":"s"}`);
+  }catch(e){btn.disabled=false;btn.textContent="🔍 Why?";toast("NewMile didn't answer: "+e.message,4000);}
+}
+
+// ---------- message composer (owner / truck) ----------
+let MSG={scope:"",key:"",lang:LS("inv_lang","es")};
+function msgRows(scope,key){return ROWS.filter(t=>t.st==="w"&&(scope==="owner"?t.owner===key:t.tkey===key)).sort(newestFirst);}
+function msgText(){
+  const rows=msgRows(MSG.scope,MSG.key), es=MSG.lang==="es";
+  const who=MSG.scope==="owner"?MSG.key:(rows[0]?rows[0].owner:"");
+  const truckLbl=MSG.scope==="truck"&&rows[0]?rows[0].truck:"";
+  if(!rows.length)return es?"No hay tickets esperando corrección del chofer.":"No tickets are waiting on the driver.";
+  const head=es?`Hola ${who}, ${truckLbl?`el troke ${truckLbl} tiene`:"tienen"} ${rows.length} ticket${rows.length>1?"s":""} inválido${rows.length>1?"s":""} en NewMile esperando que el chofer los corrija:`
+               :`Hi ${who}, ${truckLbl?`truck ${truckLbl} has`:"you have"} ${rows.length} invalid ticket${rows.length>1?"s":""} in NewMile waiting for the driver to fix:`;
+  const lines=rows.slice(0,40).map(t=>`• ${MSG.scope==="owner"?t.truck+" · ":""}${fmtD(t.d)} · ${t.r||"Order "+t.o}${t.rs||t.n?" · "+(t.n||t.rs):""} → ${NM}/loads/${t.id}`);
+  const more=rows.length>40?(es?`…y ${rows.length-40} más.`:`…and ${rows.length-40} more.`):"";
+  const tail=es?"Por favor que el chofer los corrija en la app de NewMile (foto del ticket, número, cantidad). Gracias — Milestone Dispatch"
+               :"Please have the driver correct them in the NewMile app (ticket photo, number, quantity). Thank you — Milestone Dispatch";
+  return [head,"",...lines,more,"",tail].filter((x,i,a)=>x!==""||a[i-1]!=="").join("\n");
+}
+function openMessage(scope,key){
+  MSG.scope=scope;MSG.key=key;
+  const n=msgRows(scope,key).length;
+  $("panel").innerHTML=`<header><div><h1 style="font-size:20px"><small>${scope==="owner"?"Message the owner":"Message about this truck"}</small>📋 ${esc(scope==="owner"?key:(ROWS.find(t=>t.tkey===key)||{}).truck||key)}</h1></div>
+    <div class="hspacer"><div class="seg" style="border-color:rgba(255,255,255,.35);background:transparent"><button class="${MSG.lang==="es"?"on":""}" style="color:${MSG.lang==="es"?"var(--navy)":"#fff"}" onclick="setLang('es')">ES</button><button class="${MSG.lang==="en"?"on":""}" style="color:${MSG.lang==="en"?"var(--navy)":"#fff"}" onclick="setLang('en')">EN</button></div>
+    <button class="xlink" onclick="closePanel()">✕</button></div></header>
+    <div class="pb">
+      <div style="font-size:12.5px;color:var(--mut)">${n} ticket${n===1?"":"s"} waiting on the driver, newest first, each with its NewMile link. Edit if you want, copy, and send it by text or WhatsApp.</div>
+      <textarea id="msgTxt">${esc(msgText())}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn gold" onclick="copyMsg()">📋 Copy</button>
+        <button class="btn ok" onclick="markNotified()">✓ Copied & sent — mark notified</button>
+      </div>
+      <div class="nlist" id="nlist"></div>
+    </div>`;
+  openPanel();loadNotes(scope,key);
+}
+function setLang(l){MSG.lang=l;LSs("inv_lang",l);openMessage(MSG.scope,MSG.key);}
+async function copyMsg(){const v=$("msgTxt").value;try{await navigator.clipboard.writeText(v);}catch(e){$("msgTxt").select();document.execCommand("copy");}toast("Copied — paste it in your text / WhatsApp");}
+async function markNotified(){
+  const n=msgRows(MSG.scope,MSG.key).length;
+  await postNote(MSG.scope,MSG.key,"notified",`Sent the list of ${n} ticket${n===1?"":"s"} (${MSG.lang.toUpperCase()})`);
+  toast("Marked as notified");
+}
+function smsTruck(ev,key,ph){
+  MSG.scope="truck";MSG.key=key;const body=msgText();
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  location.href=`sms:${ph}${ios?"&":"?"}body=${encodeURIComponent(body)}`;
+  ev.preventDefault();return false;
+}
+
+// ---------- notes ----------
+function openNotes(scope,key,label){
+  MSG.scope=scope;MSG.key=key;
+  $("panel").innerHTML=`<header><div><h1 style="font-size:20px"><small>${scope==="owner"?"Owner notes":"Truck notes"}</small>📝 ${esc(label)}</h1></div><div class="hspacer"><button class="xlink" onclick="closePanel()">✕</button></div></header>
+    <div class="pb">
+      <textarea id="noteTxt" class="short" placeholder="e.g. Talked to the owner, driver fixing them tonight"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="addNote()">Save note</button><button class="btn ok" onclick="addNote('notified')">✓ Save as “notified”</button></div>
+      <div class="nlist" id="nlist"><div style="color:var(--mut)">Loading…</div></div>
+    </div>`;
+  openPanel();loadNotes(scope,key);setTimeout(()=>$("noteTxt")&&$("noteTxt").focus(),150);
+}
+async function loadNotes(scope,key){
+  try{const j=await(await fetch(`api/invalids/notes?scope=${encodeURIComponent(scope)}&key=${encodeURIComponent(key)}`)).json();drawNotes(j.notes||[]);}catch(e){}
+}
+function drawNotes(list){
+  const el=$("nlist");if(!el)return;
+  const l=list.filter(n=>n.kind!=="claim");
+  el.innerHTML=l.length?`<div class="chips" style="padding:0"><span class="lbl">History</span></div>`+l.map(n=>`<div class="nrow ${n.kind}">${n.kind==="notified"?"<b style='color:var(--green)'>✓ Notified</b> ":""}${esc(n.text)}<div class="nm">${esc(n.author||"")} · ${esc(fmtTs(n.ts))}</div></div>`).join(""):`<div style="color:var(--mut);font-size:12.5px">No notes yet.</div>`;
+}
+async function addNote(kind){const v=($("noteTxt").value||"").trim();if(!v&&kind!=="notified")return;await postNote(MSG.scope,MSG.key,kind||"note",v||"Notified");$("noteTxt").value="";}
+async function postNote(scope,key,kind,text){
+  const who=LS("ct_who","")||ME||"";
+  try{
+    const j=await(await fetch("api/invalids/notes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scope,key,kind,text,author:who})})).json();
+    drawNotes(j.notes||[]);
+    const last=(j.notes||[]).find(n=>n.kind!=="claim");
+    if(last)D.notes[scope+":"+key]={ts:last.ts,by:last.author,kind:last.kind,text:last.text,cnt:(j.notes||[]).filter(n=>n.kind!=="claim").length};
+    render();
+  }catch(e){toast("Could not save: "+e.message);}
+}
+function openPanel(){$("scrim").classList.add("open");$("panel").classList.add("open");}
+function closePanel(){$("scrim").classList.remove("open");$("panel").classList.remove("open");}
+
+// ---------- CSV ----------
+function exportCSV(){
+  const rows=base().sort(newestFirst);
+  const cols=[["Order date",t=>t.d],["Status",t=>STATUS[t.st].lbl],["Dispatcher",t=>(dispById(t.disp)||{}).name||""],["Fleet",t=>FLBL[t.fleet]],["Owner",t=>t.owner],["Truck",t=>t.truck],["Driver",t=>t.dv],["Order",t=>t.r],["Customer",t=>t.c],["Pickup",t=>t.pk],["Drop-off",t=>t.dr],["Ticket #",t=>t.tk],["Qty",t=>t.q],["UOM",t=>t.u],["Reason",t=>t.rs||RLBL(t.rk)],["Review notes",t=>t.n],["Days old",t=>t.age],["Load link",t=>`${NM}/loads/${t.id}`],["Order link",t=>t.o?`${NM}/orders/${t.o}`:""]];
+  const q=v=>{v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const csv="﻿"+[cols.map(c=>c[0]).join(","),...rows.map(t=>cols.map(c=>q(c[1](t))).join(","))].join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download=`invalid-tickets-${S.disp||"everyone"}-${TODAY}.csv`;a.click();
+}
+
+// ---------- load / refresh ----------
+async function load(silent){
+  try{
+    const r=await fetch("api/invalids");const j=await r.json();
+    if(!r.ok)throw new Error(j.error||r.status);
+    D=j;D.notes=D.notes||{};D.claims=D.claims||{};
+    if(!ME&&j.me){const n=j.me.toLowerCase();const d=dispList().find(x=>n.startsWith(x.name.toLowerCase())||n.split(/\s+/)[0]===x.name.toLowerCase());if(d)ME=d.id;}
+    if(!silent&&S.disp===undefined)S.disp="";
+    build();drawSync();render();
+    if(!D.tix.length&&!silent){ $("main").innerHTML=`<div class="empty"><b>⏳</b>The first pull from NewMile is running on the office PC.<br>Give it a minute and hit ↻ Refresh.</div>`; }
+  }catch(e){ if(!silent) $("main").innerHTML=`<div class="empty"><b>⚠️</b>Could not load: ${esc(e.message)}</div>`; }
+}
+function drawSync(){
+  const s=D&&D.sync;
+  $("syncInfo").innerHTML=s?`Synced <b>${esc(fmtTs(s.at))}</b><br>auto every 30 min · ${(s.waiting||0)+(s.updated||0)} rows`:"never synced yet";
+}
+async function refreshNM(){
+  const b=$("refreshBtn");b.disabled=true;b.textContent="↻ PULLING…";
+  try{
+    const r=await fetch("api/invalids/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+    await load(true);
+    toast(j.skipped?"Already fresh (pulled under a minute ago)":`NewMile pulled · ${j.sync.cleared?j.sync.cleared+" cleared since last pull":"no new clears"}`,3500);
+  }catch(e){toast("Refresh failed: "+e.message,4500);}
+  b.disabled=false;b.textContent="↻ REFRESH FROM NEWMILE";
+}
+
+// deep links: ?truck=CACTUS|1252  ?owner=ATCO LLC  ?d=juan  ?q=…
+(function(){
+  const p=new URLSearchParams(location.search);
+  if(p.get("truck")){S.focusTruck=p.get("truck");S.view="trucks";S.st="all";S.disp="";OPEN.add("t:"+S.focusTruck);}
+  if(p.get("owner")){S.focusOwner=p.get("owner");S.view="owners";S.disp="";}
+  if(p.get("d")!=null)S.disp=p.get("d");
+  if(p.get("q")){S.q=p.get("q");$("q").value=S.q;}
+})();
+load();
+setInterval(()=>{if(!document.hidden&&!$("panel").classList.contains("open"))load(true);},120000);
+</script>
+</body>
+</html>

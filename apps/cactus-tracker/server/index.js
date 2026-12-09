@@ -443,7 +443,18 @@ function createTracker(opts) {
     if (!invBusy && hour >= 4 && hour <= 21 && Date.now() - lastInv > 30 * 60 * 1000) {
       invBusy = true; lastInv = Date.now();
       (async () => {
-        try { if (newmile.connected || await newmile.resume()) { const s = await syncInvalidTickets(newmile); if (s.trucks) metaSet('board_rev', new Date().toISOString()); log('invalid tickets → ' + JSON.stringify(Object.assign({}, s, { unmatchedSample: undefined }))); } }
+        // 2026-12-09: the 🎫 desk mirror (invalids.js) — 2 report CSVs instead of ~45 list pages, keeps every
+        // ticket (not just 25/truck), stamps cleared ones, then trickles the 'why' (60 loads, 1/s). The chip counts
+        // are written by the same pass. Old per-page sync stays as the fallback if the report path fails.
+        try {
+          if (newmile.connected || await newmile.resume()) {
+            let s;
+            try { s = await require('./invalids').sync(newmile); log('invalid desk → ' + JSON.stringify(s)); }
+            catch (e1) { log('invalid desk failed (' + (e1.message || e1) + ') → old per-truck sync'); s = await syncInvalidTickets(newmile); }
+            if (s.trucks) metaSet('board_rev', new Date().toISOString());
+            try { const n = await require('./invalids').enrichBatch(newmile, 60, 1000); if (n.length) log('invalid reasons +' + n.length); } catch (e2) {}
+          }
+        }
         catch (e) { log('invalid tickets error: ' + (e.message || e)); }
         finally { invBusy = false; }
       })();
