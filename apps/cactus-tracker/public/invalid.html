@@ -284,7 +284,7 @@ function build(){
     const owner=(t.ow||(tr&&tr.ow)||t.hl||"Unknown owner").trim();
     const st=t.g?"c":t.s==="waiting"?"w":t.s==="updated"?"u":"f";
     let disp=tr&&tr.disp?tr.disp:"", via=tr&&tr.disp?(tr.why||"tracker zone"):"";
-    if(!disp&&CL[owner]){disp=CL[owner];via="claimed";}
+    if(CL[owner]&&dispById(CL[owner])){disp=CL[owner];via="assigned by hand"+(tr&&tr.disp&&tr.disp!==CL[owner]?" (zone: "+((dispById(tr.disp)||{}).name||tr.disp)+")":"");}
     const truck=tr?tr.dn:(t.tn||"?");
     const age=daysAgo(t.d);
     const r=reasonOf(t);
@@ -395,14 +395,13 @@ function renderOwners(rows){
 function ownerCard(g){
   const l=g.list, c=counts(l), fleets=[...new Set(l.map(t=>t.fleet))];
   const disps=[...new Set(l.map(t=>t.disp))];
-  const anyUnzoned=l.some(t=>!t.tr||!t.tr.disp);
   const trucks=groupBy(l,t=>t.tkey);
   const oid="o:"+g.name, open=OPEN.has(oid)||!!S.focusOwner||!!S.focusTruck;
   const oldestAge=daysAgo(g.oldest);
   const held=l.filter(t=>t.st==="w"||t.st==="u").reduce((s,t)=>s+(Number(t.py)||0),0);
   const note=(D.notes||{})["owner:"+g.name];
   const claim=(D.claims||{})[g.name]||"";
-  const claimSel=anyUnzoned?`<select class="sel-sm" onclick="event.stopPropagation()" onchange="claimOwner(${J(g.name)},this.value)" title="Who chases this owner (trucks the tracker doesn't zone)"><option value="">🙋 Assign to…</option>${dispList().map(d=>`<option value="${esc(d.id)}" ${claim===d.id?"selected":""}>${esc(d.name)}</option>`).join("")}</select>`:"";
+  const claimSel=`<select class="sel-sm" onclick="event.stopPropagation()" onchange="claimOwner(${J(g.name)},this.value)" title="Who chases this owner. Overrides the tracker zone for all of this owner's tickets."><option value="">${claim?"↺ Back to zone":"🙋 Assign to…"}</option>${dispList().map(d=>`<option value="${esc(d.id)}" ${claim===d.id?"selected":""}>${claim===d.id?"🙋 ":""}${esc(d.name)}</option>`).join("")}</select>`;
   return `<div class="oc ${open?"open":""}" data-oid="${esc(oid)}">
     <div class="oc-h" onclick="toggle(this)">
       <span class="caret">▶</span>
@@ -528,7 +527,7 @@ async function claimOwner(owner,disp){
   try{
     await fetch("api/invalids/notes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scope:"owner",key:owner,kind:"claim",text:disp})});
     if(disp)D.claims[owner]=disp;else delete D.claims[owner];
-    build();render();toast(disp?`${owner} → ${(dispById(disp)||{}).name}`:"Released");
+    build();render();toast(disp?`${owner} → ${(dispById(disp)||{}).name}`:`${owner} → back to tracker zones`);
   }catch(e){toast("Could not save: "+e.message);}
 }
 async function checkWhy(tkey,btn){
