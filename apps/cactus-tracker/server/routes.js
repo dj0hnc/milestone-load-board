@@ -1854,6 +1854,8 @@ function createRouter({ config, newmile, log }) {
       ok: true,
       version: config.version || 'dev',
       today: todayCT(),
+      uptime_proc_s: Math.round(process.uptime()),
+      uptime_os_s: Math.round(require('os').uptime()),
       syncing,
       newmile_connected: newmile ? !!newmile.connected : false,
       last_sync_activity: metaGet('last_sync_newmile_activity'),
