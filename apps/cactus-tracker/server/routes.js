@@ -1850,8 +1850,11 @@ function createRouter({ config, newmile, log }) {
   // board se mantiene solo aunque NADIE lo tenga abierto — solo revisas qué queda libre.
   router.get('/api/health', (req, res) => {
     const syncing = maybeBackgroundSync();
+    // app_dir solo con la llave de máquina (no exponer rutas locales al público)
+    const withKey = statesKey && String((req.query || {}).key || '') === statesKey;
     res.json({
       ok: true,
+      ...(withKey ? { app_dir: require('path').resolve(__dirname, '..') } : {}),
       version: config.version || 'dev',
       today: todayCT(),
       uptime_proc_s: Math.round(process.uptime()),
