@@ -127,15 +127,28 @@ class NewMileClient {
   // Step 1 of the web sign-in: build the authorize URL for a browser redirect.
   async beginAuth(redirectUri) {
     await this._discover();
-    await this._registerClient(redirectUri);
+    // (2026-12-15) FRESH client on every sign-in, same as the board (web-client.js, 2026-11-09):
+    // a saved client can go stale on NewMile's side and then the sign-in page answers
+    // "invalid_client" forever. The fresh client is only adopted when the sign-in completes, so
+    // an abandoned sign-in never breaks the current tokens' refresh.
+    const fixedId = this.cfg.oauth && this.cfg.oauth.clientId;
+    let fresh = null;
+    if (!fixedId && this.meta.registration_endpoint) {
+      const keep = { id: this.clientId, secret: this.clientSecret };
+      this.clientId = null; this.clientSecret = null;
+      try { await this._registerClient(redirectUri); fresh = { id: this.clientId, secret: this.clientSecret }; }
+      finally { this.clientId = keep.id; this.clientSecret = keep.secret; this._persist(); }
+    } else {
+      await this._registerClient(redirectUri);
+    }
     const verifier = b64url(crypto.randomBytes(32));
     const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
     const state = b64url(crypto.randomBytes(16));
-    this._pending.set(state, { verifier, redirectUri, at: Date.now() });
+    this._pending.set(state, { verifier, redirectUri, at: Date.now(), client: fresh });
     // drop stale attempts (10 min)
     for (const [k, v] of this._pending) if (Date.now() - v.at > 600000) this._pending.delete(k);
     const p = new URLSearchParams({
-      response_type: 'code', client_id: this.clientId, redirect_uri: redirectUri,
+      response_type: 'code', client_id: (fresh && fresh.id) || this.clientId, redirect_uri: redirectUri,
       state, scope: this._scopes(), code_challenge: challenge, code_challenge_method: 'S256'
     });
     return { authUrl: this.meta.authorization_endpoint + '?' + p.toString(), state };
@@ -148,6 +161,8 @@ class NewMileClient {
     if (!pend) throw new Error('OAuth state mismatch or expired — start the sign-in again.');
     this._pending.delete(query.state);
     if (!query.code) throw new Error('No authorization code returned from NewMile.');
+    const prevClient = { id: this.clientId, secret: this.clientSecret };
+    if (pend.client && pend.client.id) { this.clientId = pend.client.id; this.clientSecret = pend.client.secret || null; }
     const p = this._tokenAuthParams(new URLSearchParams({
       grant_type: 'authorization_code', code: query.code,
       redirect_uri: pend.redirectUri, code_verifier: pend.verifier
@@ -157,7 +172,11 @@ class NewMileClient {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body: p.toString()
     });
-    if (!r.ok) throw new Error('Token exchange failed: ' + r.status + ' ' + (await r.text()));
+    if (!r.ok) {
+      // sign-in did not complete: keep the client the saved tokens belong to
+      this.clientId = prevClient.id; this.clientSecret = prevClient.secret;
+      throw new Error('Token exchange failed: ' + r.status + ' ' + (await r.text()));
+    }
     this._storeTokenResponse(await r.json());
     await this._initializeSession();
     await this._loadProfile();
