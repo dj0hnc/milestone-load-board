@@ -40,6 +40,9 @@ class NewMileClient {
     this.lastError = null;
     this.profile = null;
     this._pending = new Map(); // state -> { verifier, redirectUri, at }
+    this._refreshing = null;
+    // remote diagnostics (shown by /api/health only with the machine key; never holds tokens)
+    this.diag = { bootAt: new Date().toISOString(), refreshOk: 0, lastRefreshOk: null, refreshFails: 0, lastRefreshFail: null, diskHeals: 0, lastDiskHeal: null };
   }
 
   log(s) { try { this.onLog(String(s)); } catch (e) {} }
@@ -223,8 +226,39 @@ class NewMileClient {
   }
 
   async _ensureToken() {
-    if (this.tokens && this.tokens.access_token && Date.now() < this.tokens.expires_at) return;
-    if (this.tokens && this.tokens.refresh_token) {
+    if (this._tokenFresh()) return;
+    // single flight: many jobs hit the expiry at once; ONE refresh, everyone waits for it
+    if (!this._refreshing) this._refreshing = this._refreshOnce().finally(() => { this._refreshing = null; });
+    return this._refreshing;
+  }
+
+  _tokenFresh() {
+    return !!(this.tokens && this.tokens.access_token && Date.now() < this.tokens.expires_at);
+  }
+
+  // (2026-12-16) The tracker dropped NewMile every day at the token's expiry while the saved file
+  // still held GOOD tokens (a restart reconnected by itself): the copy in memory had gone stale.
+  // So before giving up, look at the saved file — if it holds newer tokens, use those.
+  _adoptDiskTokens() {
+    const saved = this._load();
+    const st = saved && saved.tokens;
+    if (!(st && (st.refresh_token || st.access_token))) return false;
+    const mem = this.tokens || {};
+    if (st.access_token === mem.access_token && st.refresh_token === mem.refresh_token) return false;
+    if (!((st.expires_at || 0) > (mem.expires_at || 0))) return false; // only ever move FORWARD
+    this.tokens = st;
+    if (!(this.cfg.oauth && this.cfg.oauth.clientId) && saved.clientId) {
+      this.clientId = saved.clientId; this.clientSecret = saved.clientSecret || null;
+    }
+    this.diag.diskHeals++; this.diag.lastDiskHeal = new Date().toISOString();
+    this.log('saved tokens are newer than the ones in memory - using the saved ones');
+    return true;
+  }
+
+  async _refreshOnce() {
+    if (this._adoptDiskTokens() && this._tokenFresh()) return;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!(this.tokens && this.tokens.refresh_token)) break;
       await this._discover();
       const p = this._tokenAuthParams(new URLSearchParams({
         grant_type: 'refresh_token', refresh_token: this.tokens.refresh_token
@@ -234,8 +268,14 @@ class NewMileClient {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
         body: p.toString()
       });
-      if (r.ok) { this._storeTokenResponse(await r.json()); return; }
-      this.log('refresh failed: ' + r.status);
+      if (r.ok) { this._storeTokenResponse(await r.json()); this.diag.refreshOk++; this.diag.lastRefreshOk = new Date().toISOString(); return; }
+      let why = '';
+      try { why = String(await r.text()).replace(/\s+/g, ' ').slice(0, 160); } catch (e) {}
+      this.diag.refreshFails++;
+      this.diag.lastRefreshFail = { at: new Date().toISOString(), status: r.status, why };
+      this.log('refresh failed: ' + r.status + ' ' + why);
+      if (!this._adoptDiskTokens()) break;      // nothing newer saved: really signed out
+      if (this._tokenFresh()) return;           // saved copy is still good
     }
     this.connected = false;
     throw new Error('NOT_CONNECTED');

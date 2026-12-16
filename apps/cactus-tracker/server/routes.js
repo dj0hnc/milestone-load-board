@@ -1816,12 +1816,17 @@ function createRouter({ config, newmile, log }) {
 
   // ---------- NewMile web sign-in ----------
   function callbackUri(req) {
-    // publicBase (tunnel URL) wins; otherwise honor the proxy headers the tunnel sets.
+    // (2026-12-16) The address the browser is REALLY on wins (the tunnel and the proxy pass it
+    // through). publicBase in the office config still named a retired tunnel domain, so after
+    // signing in NewMile sent people to a dead page. publicBase is now only the fallback.
+    const first = (v) => String(v || '').split(',')[0].trim();
+    const host = first(req.headers['x-forwarded-host']) || first(req.headers.host);
+    if (host) {
+      const proto = first(req.headers['x-forwarded-proto']) || req.protocol || 'https';
+      return `${proto}://${host}${req.baseUrl}/api/newmile/callback`;
+    }
     const base = (config.publicBase || '').replace(/\/$/, '');
-    if (base) return base + req.baseUrl + '/api/newmile/callback';
-    const proto = req.headers['x-forwarded-proto'] || req.protocol;
-    const host = req.headers['x-forwarded-host'] || req.headers.host;
-    return `${proto}://${host}${req.baseUrl}/api/newmile/callback`;
+    return base + req.baseUrl + '/api/newmile/callback';
   }
 
   router.get('/api/newmile/status', (req, res) => res.json(newmile ? newmile.status() : { connected: false }));
@@ -1854,7 +1859,7 @@ function createRouter({ config, newmile, log }) {
     const withKey = statesKey && String((req.query || {}).key || '') === statesKey;
     res.json({
       ok: true,
-      ...(withKey ? { app_dir: require('path').resolve(__dirname, '..') } : {}),
+      ...(withKey ? { app_dir: require('path').resolve(__dirname, '..'), pid: process.pid, nm_diag: (newmile && newmile.diag) || null } : {}),
       version: config.version || 'dev',
       today: todayCT(),
       uptime_proc_s: Math.round(process.uptime()),
