@@ -259,6 +259,9 @@ class NewMileClient {
     if (this._adoptDiskTokens() && this._tokenFresh()) return;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (!(this.tokens && this.tokens.refresh_token)) break;
+      // NewMile already said this exact refresh token is dead: do not ask again every few
+      // seconds (every job retries on its own). One new try every 5 minutes is plenty.
+      if (this._deadRt === this.tokens.refresh_token && Date.now() - this._deadAt < 5 * 60 * 1000) break;
       await this._discover();
       const p = this._tokenAuthParams(new URLSearchParams({
         grant_type: 'refresh_token', refresh_token: this.tokens.refresh_token
@@ -274,6 +277,7 @@ class NewMileClient {
       this.diag.refreshFails++;
       this.diag.lastRefreshFail = { at: new Date().toISOString(), status: r.status, why };
       this.log('refresh failed: ' + r.status + ' ' + why);
+      if (r.status === 400 || r.status === 401) { this._deadRt = this.tokens.refresh_token; this._deadAt = Date.now(); }
       if (!this._adoptDiskTokens()) break;      // nothing newer saved: really signed out
       if (this._tokenFresh()) return;           // saved copy is still good
     }
